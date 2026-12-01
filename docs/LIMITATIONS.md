@@ -24,6 +24,12 @@
 * **Street-by-street ranges are a model.** They follow from Bayes' rule with a threshold model of play (strongest hands raise, polarised bets after the flop) driven by each player's estimated frequencies, plus noise for slow-plays and floats. The noise level is fitted on simulated bots; with it, the true hand lies inside the 50%, 80% and 90% credible regions 57%, 87% and 94% of the time on held-out simulated hands: a little conservative, most of all at the start of the flop, and close to nominal by the end of a hand. Real players may differ from the bots in ways the fit does not capture. Ranges are reconstructed for hold'em only, from an observer's point of view (a hero's own cards are not removed from the opponents' ranges), and double-board hands rank hands on the first board.
 * **The river review is a review against a model.** It covers hold'em rivers played heads-up on one board. A decision's cost is measured against an opponent who plays the equilibrium of the river with the reconstructed ranges and a bet menu containing the sizes used; it is not money lost against the actual opponent, and earlier streets are not reviewed (turn solves take about a minute in the browser). Decisions the equilibrium would rarely reach (the player's own line under 5% or the opponent's under 2%) are flagged as off the path: CFR explores them little, so their strategies and values are rough even when the solve's exploitability is small.
 
+## Trainer
+
+* **It practises the spots the lab can solve**: the river and turn presets, heads-up. There is no preflop or flop practice, because there is no preflop or flop solution to practise against.
+* **The opponent plays the equilibrium**, sampled for their actual cards. That is the right yardstick for scoring, not a model of a real opponent, and it never exploits your mistakes.
+* **Lines the equilibrium never takes are thin.** If you bet where the equilibrium always checks, the opponent's answer comes from a part of the solution that CFR barely explores, so it can look odd; your later decisions in that hand are flagged when your own line is one the equilibrium rarely takes.
+
 ## Engineering
 
 * The browser engine is a JavaScript port, not WebAssembly: about 3-10× slower than the Rust engine. Turn spots take about a minute in a browser.

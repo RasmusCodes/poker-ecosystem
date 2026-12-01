@@ -6,6 +6,9 @@ import { gameOf, parseCards, parseHandList, cardsStr } from './engine/cards.js';
 import { equityAuto, rangeEquityMonteCarlo, runItTwice, runoutCount } from './engine/equity.js';
 import { FrequencyTable, reconstructRanges, streetStrengths, isHoldem, DEFAULT_RANGE_OPTIONS } from './engine/ranges.js';
 import { reviewRiver, DEFAULT_REVIEW_OPTIONS } from './engine/review.js';
+import { Trainer } from './engine/trainer.js';
+
+let trainer = null;     // the trainer's solved spot and current hand
 
 let hhHands = new Map(); // loaded hand histories by id
 let hhTable = null;      // their decision frequencies
@@ -133,6 +136,31 @@ self.onmessage = (ev) => {
         post({ type: 'frontier-point', id: m.id, point: points[points.length - 1] });
       }
       post({ type: 'frontier', id: m.id, points });
+    } else if (m.cmd === 'train-solve') {
+      const t0 = performance.now();
+      trainer = null;
+      const s = new HuSolver(prepareSpot(m.config), { algo: 'DCFR' });
+      const max = m.maxIterations || 800, target = m.targetPct ?? 0.2, every = m.checkEvery || 25;
+      let e = null;
+      while (s.iterations < max) {
+        const next = Math.min(s.iterations + every, max);
+        while (s.iterations < next) s.iterate();
+        e = s.exploitability();
+        post({ type: 'progress', id: m.id, iteration: s.iterations, pctPot: e.pctPot });
+        if (e.pctPot <= target) break;
+      }
+      trainer = new Trainer(s, m.seed >>> 0 || 1);
+      post({ type: 'train-ready', id: m.id, iterations: s.iterations, pctPot: e.pctPot, value: e.ev, hands: [s.hands[0].length, s.hands[1].length], game: s.spot.game.code, seconds: (performance.now() - t0) / 1000 });
+    } else if (m.cmd === 'train-new') {
+      if (!trainer) throw new Error('solve a spot first');
+      post({ type: 'train-state', id: m.id, state: trainer.newHand(m.seat) });
+    } else if (m.cmd === 'train-act') {
+      if (!trainer) throw new Error('solve a spot first');
+      const feedback = trainer.act(m.action);
+      post({ type: 'train-state', id: m.id, state: trainer.view(), feedback });
+    } else if (m.cmd === 'train-hint') {
+      if (!trainer) throw new Error('solve a spot first');
+      post({ type: 'train-hint', id: m.id, hint: trainer.hint() });
     } else if (m.cmd === 'hh-load') {
       hhHands = new Map(m.hands.map((h) => [h.id, h]));
       hhTable = FrequencyTable.fromHands(m.hands);

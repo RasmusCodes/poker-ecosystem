@@ -3,6 +3,7 @@ import { initSolver } from './ui/solver-tab.js';
 import { initEquity } from './ui/equity-tab.js';
 import { initOpponents } from './ui/opponents-tab.js';
 import { initHands } from './ui/hands-tab.js';
+import { initTrainer } from './ui/trainer-tab.js';
 import { initResearch } from './ui/research-tab.js';
 
 /** A promise-based client for a module worker. */
@@ -38,10 +39,11 @@ export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&
 
 const solverEngine = new Engine();
 const equityEngine = new Engine();
-let handsEngine = null;
+let handsEngine = null, trainerEngine = null;
 const started = new Set();
 const inits = {
   solver: () => initSolver(solverEngine),
+  trainer: () => { trainerEngine = trainerEngine || new Engine(); return initTrainer(trainerEngine); },
   equity: () => initEquity(equityEngine),
   opponents: () => initOpponents(),
   hands: () => { handsEngine = handsEngine || new Engine(); return initHands(handsEngine); },

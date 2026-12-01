@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Poker Ecosystem</title>
-<meta name="description" content="A poker research lab in the browser: range-vs-range solving with exact exploitability, GTO versus exploitative play against an opponent model, exact equity, Bayesian opponent profiles and hand-history analysis.">
+<meta name="description" content="A poker research lab in the browser: range-vs-range solving with exact exploitability, a trainer that scores your decisions against the equilibrium, GTO versus exploitative play against an opponent model, exact equity, Bayesian opponent profiles and hand-history analysis.">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -24,7 +24,7 @@
 <main class="wrap">
   <section class="hero">
     <h1>Poker research lab</h1>
-    <p>Solve a river or turn spot range against range, measure exactly how far the answer is from equilibrium, then tell the solver how an opponent really plays and compare the equilibrium strategy with exploitative ones. Everything runs in your browser on a JavaScript port of the Rust engine, checked against it to the last digit.</p>
+    <p>Solve a river or turn spot range against range, measure exactly how far the answer is from equilibrium, then tell the solver how an opponent really plays and compare the equilibrium strategy with exploitative ones, or practise in the trainer, which scores every decision you make against the equilibrium. Everything runs in your browser on a JavaScript port of the Rust engine, checked against it to the last digit.</p>
     <div class="badges">
       <span class="badge ok">Heads-up: exploitability measured exactly</span>
       <span class="badge warn">Bet sizes are an abstraction</span>
@@ -33,6 +33,7 @@
   </section>
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" data-tab="solver" aria-selected="true">Spot solver</button>
+    <button class="tab" role="tab" data-tab="trainer" aria-selected="false">Trainer</button>
     <button class="tab" role="tab" data-tab="equity" aria-selected="false">Equity</button>
     <button class="tab" role="tab" data-tab="opponents" aria-selected="false">Opponents</button>
     <button class="tab" role="tab" data-tab="hands" aria-selected="false">Hand histories</button>
@@ -175,6 +176,29 @@
         <div class="row"><button class="btn primary" id="opp-exploit" type="button" disabled>Exploit this player in the solver</button></div>
       </div>
     </div>
+  </section>
+
+  <!-- TRAINER -->
+  <section id="tab-trainer" role="tabpanel" hidden>
+    <div class="grid-2">
+      <div class="card stack">
+        <h2>Trainer <span class="sub">play hands against the equilibrium</span></h2>
+        <label>Spot <select id="tr-spot"></select></label>
+        <label>You play <select id="tr-seat"><option value="alt">both seats in turn</option><option value="0">out of position</option><option value="1">in position</option></select></label>
+        <label class="check"><input type="checkbox" id="tr-hint">show the solution before I act</label>
+        <div class="row"><button class="btn primary" id="tr-start" type="button">Solve and deal</button><span class="status" id="tr-status"></span></div>
+        <p class="note" id="tr-note"></p>
+        <div id="tr-session"></div>
+        <p class="note">Each hand deals both players' cards from the solved ranges, so hands come up as often as the solution plays them. The opponent plays the equilibrium strategy for their actual cards. Each of your decisions is scored by its <b>EV loss</b>: the value of the best action minus the value of yours, for your cards against the opponent's equilibrium range at that point, with equilibrium play afterwards. Grades by EV loss as a share of the pot: Best up to 0.5%, Good up to 2%, Inaccuracy up to 6%, Mistake up to 15%, Blunder above. Winning or losing a hand is mostly luck; the EV loss is the score.</p>
+      </div>
+      <div class="card stack">
+        <h2>Hand <span class="sub" id="tr-hand-no"></span></h2>
+        <div id="tr-table"><p class="muted">Pick a spot and press <i>Solve and deal</i>.</p></div>
+        <div class="row tr-actions" id="tr-actions"></div>
+        <div id="tr-feedback"></div>
+      </div>
+    </div>
+    <div class="card stack" style="margin-top:16px" id="tr-review-card" hidden><h2>Your decisions this hand</h2><div id="tr-review"></div></div>
   </section>
 
   <!-- HANDS -->

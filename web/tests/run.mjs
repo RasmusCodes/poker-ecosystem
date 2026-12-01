@@ -9,6 +9,9 @@ import { HuSolver } from '../js/engine/solver.js';
 import { parsePokerStars, analyseHand } from '../js/engine/hh.js';
 import { FrequencyTable, reconstructRanges } from '../js/engine/ranges.js';
 import { reviewRiver } from '../js/engine/review.js';
+import { Trainer, gradeOf, pick } from '../js/engine/trainer.js';
+import { rng } from '../js/engine/cards.js';
+import { PRESETS } from '../js/ui/presets.js';
 
 const dir = new URL('../../research/vectors/', import.meta.url);
 const load = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
@@ -146,6 +149,67 @@ try {
     });
   }
   console.log(`river reviews: ${rv.reviews.length} hands, ${(Date.now() - t1) / 1000}s`);
+}
+
+// trainer: dealing from the joint distribution, equilibrium self-play and scoring
+{
+  const t0 = Date.now();
+  check(gradeOf(0) === 'Best' && gradeOf(0.01) === 'Good' && gradeOf(0.05) === 'Inaccuracy' && gradeOf(0.1) === 'Mistake' && gradeOf(0.5) === 'Blunder', 'trainer: grades');
+  const solved = (config, iters) => {
+    const s = new HuSolver(prepareSpot(config), { algo: 'DCFR' });
+    for (let i = 0; i < iters; i++) s.iterate();
+    return s;
+  };
+  /** Plays `hands` hands with the user following `policy(hint, rand)`; returns per-seat nets and decision losses. */
+  const session = (solver, seed, hands, policy) => {
+    const tr = new Trainer(solver, seed), rand = rng(seed + 1), nets = [[], []], shares = [];
+    let bad = 0;
+    for (let i = 0; i < hands; i++) {
+      const seat = i % 2;
+      let v = tr.newHand(seat);
+      while (!v.done) {
+        const rec = tr.act(policy(tr.hint(), rand));
+        shares.push(rec.lossShare);
+        if (!(rec.loss >= 0 && Math.abs(rec.evs[rec.best] - rec.evs[rec.chosen] - rec.loss) < 1e-9 && rec.evs.every((x) => x <= rec.evs[rec.best]))) bad++;
+        v = tr.view();
+      }
+      nets[seat].push(v.result.net);
+    }
+    check(bad === 0, `trainer: ${bad} decisions where the loss is not the gap to the best action`);
+    return { tr, nets, shares };
+  };
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const se = (xs) => { const m = mean(xs); return Math.sqrt(xs.reduce((a, b) => a + (b - m) * (b - m), 0) / (xs.length - 1) / xs.length); };
+  const followEq = (hint, rand) => pick(hint.probs, rand);
+
+  // the closed-form river: no card removal between the ranges, so player 0's eight hands are dealt equally often
+  const cf = solved(PRESETS[2].config, 2000);
+  const deals = new Trainer(cf, 5), counts = new Array(cf.hands[0].length).fill(0);
+  let clash = 0;
+  for (let i = 0; i < 8000; i++) {
+    const [a, b] = deals.deal();
+    counts[a]++;
+    if (cf.hands[0][a].some((c) => cf.hands[1][b].includes(c))) clash++;
+  }
+  check(clash === 0, 'trainer: dealt hands share no card');
+  const p = 1 / counts.length, sd = Math.sqrt(8000 * p * (1 - p));
+  counts.forEach((c, i) => check(Math.abs(c - 8000 * p) < 4.5 * sd, `trainer: hand ${i} dealt ${c} times, expected ${8000 * p}`));
+  // following the equilibrium loses nothing, and the realised results average the game's value for each seat
+  const value = cf.exploitability().ev;
+  const eq = session(cf, 21, 6000, followEq);
+  check(mean(eq.shares) < 0.002, `trainer: equilibrium play loses ${mean(eq.shares)} of the pot per decision`);
+  for (const seat of [0, 1]) check(Math.abs(mean(eq.nets[seat]) - value[seat]) < 4 * se(eq.nets[seat]), `trainer: seat ${seat} averages ${mean(eq.nets[seat])}, value ${value[seat]} ± ${se(eq.nets[seat])}`);
+
+  // the benchmark river: the same with card removal between the ranges, and a check/fold policy that loses
+  const srp = solved(PRESETS[0].config, 300);
+  const v0 = srp.exploitability().ev;
+  const good = session(srp, 31, 3000, followEq);
+  const bad = session(srp, 31, 1500, () => 0);
+  check(mean(good.shares) < 0.01, `trainer: equilibrium play on the SRP river loses ${mean(good.shares)} of the pot per decision`);
+  check(mean(bad.shares) > mean(good.shares) + 0.01, `trainer: check/fold loses ${mean(bad.shares)} vs ${mean(good.shares)}`);
+  for (const seat of [0, 1]) check(Math.abs(mean(good.nets[seat]) - v0[seat]) < 4 * se(good.nets[seat]), `trainer: SRP seat ${seat} averages ${mean(good.nets[seat])}, value ${v0[seat]} ± ${se(good.nets[seat])}`);
+  check(good.tr.session.hands === 3000 && good.tr.session.decisions === good.shares.length, 'trainer: session totals');
+  console.log(`trainer: ${6000 + 4500} hands, equilibrium play loses ${(100 * mean(eq.shares)).toFixed(3)}% and ${(100 * mean(good.shares)).toFixed(3)}% of the pot per decision, check/fold ${(100 * mean(bad.shares)).toFixed(2)}%; ${(Date.now() - t0) / 1000}s`);
 }
 
 console.log(`${checks - failures}/${checks} checks passed`);

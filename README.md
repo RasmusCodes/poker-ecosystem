@@ -1,6 +1,6 @@
 # Poker Ecosystem
 
-A poker research platform: exact hand evaluation and equity, a family of game-theoretic solvers with exact error measurement, range-vs-range postflop solving, Bayesian opponent modelling, exploitative play against a model, hand-history analysis with street-by-street ranges and an automatic river review, and an interactive lab that runs in the browser.
+A poker research platform: exact hand evaluation and equity, a family of game-theoretic solvers with exact error measurement, range-vs-range postflop solving, Bayesian opponent modelling, exploitative play against a model, hand-history analysis with street-by-street ranges and an automatic river review, and an interactive lab that runs in the browser, including a trainer that deals hands from a solved spot and scores every decision against the equilibrium.
 
 **[Open the interactive lab](https://rasmuscodes.github.io/apps/poker-ecosystem/)** · [Project write-up](https://rasmuscodes.github.io/projects/poker-ecosystem/) · [Research reports](research/reports/README.md)
 
@@ -23,6 +23,7 @@ It is built to say plainly what each number is. Every solver result carries its 
 | Profile → strategy mapping | **Heuristic model** | Threshold play on the reaching range; a modelling assumption, stated as such |
 | Street-by-street ranges | **Bayesian estimate under a model of play** | Scored on simulated hands with known cards: the true hand is twice as likely as under a uniform range (+1.0 bit), and 90% regions contain it 94% of the time ([hand-histories.md](research/reports/hand-histories.md)) |
 | River review | **Equilibrium of an abstracted river with estimated ranges** | Exploitability of each solve computed exactly; a decision's cost assumes an opponent playing that equilibrium |
+| Trainer scores | **EV loss against the equilibrium of the solved spot** | Checked by self-play: following the equilibrium loses about 0.01% of the pot per decision, check/fold 4.5%, and the realised results average the game's value for each seat |
 
 ## Headline results
 
@@ -50,7 +51,7 @@ All numbers below are measured, from [`research/results`](research/results); see
 | `crates/pe-hh` | The `pe-hh/1` hand model, PokerStars parser and writer (ordinary and Mississippi straddles), pot reconstruction with side pots and rake, all-in equity, river showdown strength, a simulator of bots with known styles, street-by-street Bayesian ranges, and an automatic review of heads-up river decisions against an equilibrium |
 | `crates/pe-cli` | The `pe` command: evaluation, equity, run it twice, solving, hand histories, benchmarks, test vectors |
 | `python/poker_ecosystem` | Research tooling (standard library only): statistics, hierarchical Beta-Binomial opponent model, clustering, SQLite hand database, leak finder, SVG charts, model evaluation |
-| `web/` | The interactive lab: a JavaScript port of the engine (checked against the Rust engine to the last digit), Web Worker solving, five tabs |
+| `web/` | The interactive lab: a JavaScript port of the engine (checked against the Rust engine to the last digit), Web Worker solving, six tabs: spot solver, trainer, equity, opponents, hand histories, research |
 | `research/` | Benchmark results, figures and reports; test vectors for the JavaScript engine |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [algorithms](docs/ALGORITHMS.md), [games](docs/GAMES.md), [hand histories](docs/HAND-HISTORIES.md), [schema](docs/HAND-HISTORY-SCHEMA.md), [limitations](docs/LIMITATIONS.md) |
 
@@ -76,7 +77,7 @@ pe bench river --out research/results/bench-river.json
 python -m unittest discover -s python/tests -t python      # 109 tests
 python -m poker_ecosystem.evaluate --hands data/synthetic/hands.jsonl --players data/synthetic/players.json
 python -m poker_ecosystem.hhdb reviews hands.sqlite reviews.json && python -m poker_ecosystem.hhdb costly hands.sqlite
-node web/tests/run.mjs                 # 26,612 parity checks against the Rust engine
+node web/tests/run.mjs                 # 26,633 parity checks against the Rust engine
 python -m http.server 8766 --directory web                # the lab at http://localhost:8766
 ```
 
@@ -84,7 +85,7 @@ Regenerating everything: `scripts/run-benchmarks.ps1`, then `python scripts/make
 
 ## Design notes
 
-* **One engine, two languages.** The browser lab is a port of the Rust engine rather than WebAssembly (the development machine had no WebAssembly toolchain). `pe vectors` writes evaluator values, exact equities, trees, solver results, street-by-street ranges and river reviews; `web/tests/run.mjs` checks the port against them: 26,612 checks, range probabilities equal to the last bit and everything else to 1e-6 or better.
+* **One engine, two languages.** The browser lab is a port of the Rust engine rather than WebAssembly (the development machine had no WebAssembly toolchain). `pe vectors` writes evaluator values, exact equities, trees, solver results, street-by-street ranges and river reviews; `web/tests/run.mjs` checks the port against them: 26,633 checks, range probabilities equal to the last bit and everything else to 1e-6 or better.
 * **Deterministic.** Every random choice flows from an explicit seed; DCFR's discount powers use correctly rounded operations so Rust and JavaScript agree bit for bit.
 * **Measured, not assumed.** Benchmarks report CPU seconds (the development laptop is shared) and deterministic quantities: iterations, nodes touched, exploitability.
 

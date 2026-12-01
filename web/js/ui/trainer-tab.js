@@ -2,9 +2,11 @@
 // decision is scored by its EV loss (engine/trainer.js runs in the trainer's own worker).
 import { $, escapeHtml, suitHtml } from '../app.js';
 import { PRESETS } from './presets.js';
+import { currentSpot } from './solver-tab.js';
 import { GRADES } from '../engine/trainer.js';
 
-let engine = null, solvedSpot = -1, handNo = 0, state = null, feedback = null, busy = false;
+const CUSTOM = 'custom';
+let engine = null, solvedSpot = null, handNo = 0, state = null, feedback = null, busy = false;
 
 const fmt = (x) => (Math.abs(x) < 0.05 ? '0.0' : x.toFixed(1));
 const signed = (x) => (x > 0.05 ? `+${x.toFixed(1)}` : x < -0.05 ? x.toFixed(1) : '0.0');
@@ -139,19 +141,31 @@ async function deal() {
   busy = false;
 }
 
+/** The chosen spot: a preset, or the custom spot currently set up in the Spot solver tab. */
+function chosenSpot() {
+  const v = $('#tr-spot').value;
+  if (v === CUSTOM) {
+    const s = currentSpot();
+    return { key: CUSTOM, config: s.config, iters: s.iters, target: s.target > 0 ? s.target : 0.2, label: s.description };
+  }
+  const p = PRESETS[+v];
+  return { key: v, config: p.config, iters: p.iters, target: 0.2, label: p.name };
+}
+
 async function start() {
   if (busy) return;
-  const i = +$('#tr-spot').value, p = PRESETS[i];
+  let spot;
+  try { spot = chosenSpot(); } catch (e) { $('#tr-status').textContent = `${e.message}.`; return; }
   busy = true;
   $('#tr-start').disabled = true;
   $('#tr-status').textContent = 'Solving…';
   try {
-    const r = await engine.run('train-solve', { config: p.config, maxIterations: p.iters, targetPct: 0.2, checkEvery: Math.max(10, Math.round(p.iters / 20)), seed: (Math.random() * 2 ** 32) >>> 0 }, ['train-ready'], (m) => {
+    const r = await engine.run('train-solve', { config: spot.config, maxIterations: spot.iters, targetPct: spot.target, checkEvery: Math.max(10, Math.round(spot.iters / 20)), seed: (Math.random() * 2 ** 32) >>> 0 }, ['train-ready'], (m) => {
       if (m.type === 'progress') $('#tr-status').textContent = `Solving: ${m.pctPot.toFixed(2)}% of the pot from equilibrium after ${m.iteration} iterations…`;
     });
-    solvedSpot = i;
+    solvedSpot = spot.key;
     handNo = 0;
-    $('#tr-status').textContent = `Solved to ${r.pctPot.toFixed(2)}% of the pot in ${r.iterations} iterations (${r.seconds.toFixed(1)} s); ranges of ${r.hands[0]} and ${r.hands[1]} hands.`;
+    $('#tr-status').textContent = `${spot.key === CUSTOM ? `Custom spot (${spot.label}): solved` : 'Solved'} to ${r.pctPot.toFixed(2)}% of the pot in ${r.iterations} iterations (${r.seconds.toFixed(1)} s); ranges of ${r.hands[0]} and ${r.hands[1]} hands.`;
     busy = false;
     await deal();
   } catch (e) {
@@ -162,14 +176,28 @@ async function start() {
   $('#tr-start').textContent = 'Solve again and deal';
 }
 
+function note() {
+  const v = $('#tr-spot').value;
+  $('#tr-note').textContent = v === CUSTOM
+    ? 'The game, board, ranges, pot, stack and bet sizes set in the Spot solver tab, solved again here with that tab\'s iteration cap and stopping point. Change them there, then press Solve and deal again.'
+    : PRESETS[+v].note;
+}
+
+/** Called from the Spot solver tab's "Practise this spot" button (after the tab switch). */
+export function practiseCustomSpot() {
+  if (!engine) return;
+  $('#tr-spot').value = CUSTOM;
+  note();
+  start();
+}
+
 export function initTrainer(eng) {
   engine = eng;
-  $('#tr-spot').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${escapeHtml(p.name)}</option>`).join('');
-  const note = () => { $('#tr-note').textContent = PRESETS[+$('#tr-spot').value].note; };
+  $('#tr-spot').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${escapeHtml(p.name)}</option>`).join('') + `<option value="${CUSTOM}">Custom: the spot set up in the Spot solver tab</option>`;
   note();
   $('#tr-spot').addEventListener('change', () => {
     note();
-    if (solvedSpot >= 0) $('#tr-status').textContent = 'A new spot needs a new solve: press Solve and deal.';
+    if (solvedSpot !== null) $('#tr-status').textContent = 'A new spot needs a new solve: press Solve and deal.';
     $('#tr-start').textContent = 'Solve and deal';
   });
   $('#tr-start').addEventListener('click', start);

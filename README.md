@@ -1,6 +1,6 @@
 # Poker Ecosystem
 
-A poker research platform: exact hand evaluation and equity, a family of game-theoretic solvers with exact error measurement, range-vs-range postflop solving, Bayesian opponent modelling, exploitative play against a model, hand-history analysis with street-by-street ranges and an automatic river review, and an interactive lab that runs in the browser, including a trainer that deals hands from a solved spot and scores every decision against the equilibrium.
+A poker research platform: exact hand evaluation and equity, a family of game-theoretic solvers with exact error measurement, range-vs-range postflop solving, Bayesian opponent modelling, exploitative play against a model, hand-history analysis with street-by-street ranges and an automatic river review, and an interactive lab that runs in the browser, including a trainer that deals hands from a solved spot (a preset or any spot set up in the solver) and scores every decision against the equilibrium.
 
 **[Open the interactive lab](https://rasmuscodes.github.io/apps/poker-ecosystem/)** · [Project write-up](https://rasmuscodes.github.io/projects/poker-ecosystem/) · [Research reports](research/reports/README.md)
 

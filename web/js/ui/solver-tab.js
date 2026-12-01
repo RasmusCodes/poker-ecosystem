@@ -1,6 +1,7 @@
 // Spot solver tab: solve, explore the strategy, compare equilibrium and exploitative play.
-import { $, suitHtml, escapeHtml } from '../app.js';
+import { $, suitHtml, escapeHtml, goTo } from '../app.js';
 import { PRESETS } from './presets.js';
+import { practiseCustomSpot } from './trainer-tab.js';
 import { lineChart, barChart, fmtNum } from './charts.js';
 import { parseCards, classOf, className } from '../engine/cards.js';
 
@@ -69,6 +70,23 @@ function readConfig() {
   if (+$('#bounty').value > 0) cfg.side_rule = { kind: 'seven_deuce', amount: +$('#bounty').value };
   if (!cfg.menu.bets.length) throw new Error('give at least one bet size');
   return cfg;
+}
+
+/**
+ * The spot as set up in this tab's form, for the trainer: the configuration, the iteration cap
+ * and the stopping target, and a short description. Throws when the form is not set up.
+ */
+export function currentSpot() {
+  if (!$('#board').value.trim() || !$('#r0').value.trim() || !$('#r1').value.trim()) throw new Error('Open the Spot solver tab and set up a spot there first');
+  const config = readConfig();
+  const g = $('#game').selectedOptions[0];
+  const boards = config.board2 ? `${config.board} and ${config.board2}` : config.board;
+  return {
+    config,
+    iters: Math.max(10, +$('#iters').value || 600),
+    target: +$('#target').value || 0,
+    description: `${g ? g.textContent : config.game} on ${boards}, pot ${config.pot}, stacks ${config.stacks[0]}, bets ${config.menu.bets.map((b) => `${Math.round(100 * b)}%`).join(' and ')}`,
+  };
 }
 
 function renderKpis(e, extra = {}) {
@@ -258,6 +276,7 @@ export function initSolver(eng) {
   $('#preset').addEventListener('change', (e) => { loadPreset(+e.target.value); solve(); });
   for (const k of ['fold', 'raise', 'stab', 'bluff', 'lead', 'p']) $(`#${k}`).addEventListener('input', syncOutputs);
   $('#solve').addEventListener('click', solve);
+  $('#to-trainer').addEventListener('click', () => { goTo('trainer'); practiseCustomSpot(); });
   $('#exploit').addEventListener('click', exploit);
   $('#frontier').addEventListener('click', frontier);
   $('#view').addEventListener('change', (e) => { view = e.target.value; if (view !== 'gto' && !exploitDone) { $('#exploit-status').textContent = 'Run the opponent model first to see an exploit.'; } showNode(current); });

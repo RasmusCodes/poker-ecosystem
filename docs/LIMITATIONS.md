@@ -26,7 +26,7 @@
 
 ## Trainer
 
-* **It practises the spots the lab can solve**: the river and turn presets, heads-up. There is no preflop or flop practice, because there is no preflop or flop solution to practise against.
+* **It practises the spots the lab can solve**: the river and turn presets, and any heads-up river or turn spot set up in the Spot solver tab (its *Practise this spot* button, or *Custom* in the trainer). There is no preflop or flop practice, because there is no preflop or flop solution to practise against. Large custom spots solve as slowly in the trainer as in the solver tab.
 * **The opponent plays the equilibrium**, sampled for their actual cards. That is the right yardstick for scoring, not a model of a real opponent, and it never exploits your mistakes.
 * **Lines the equilibrium never takes are thin.** If you bet where the equilibrium always checks, the opponent's answer comes from a part of the solution that CFR barely explores, so it can look odd; your later decisions in that hand are flagged when your own line is one the equilibrium rarely takes.
 

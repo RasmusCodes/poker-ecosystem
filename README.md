@@ -77,7 +77,7 @@ pe bench river --out research/results/bench-river.json
 python -m unittest discover -s python/tests -t python      # 109 tests
 python -m poker_ecosystem.evaluate --hands data/synthetic/hands.jsonl --players data/synthetic/players.json
 python -m poker_ecosystem.hhdb reviews hands.sqlite reviews.json && python -m poker_ecosystem.hhdb costly hands.sqlite
-node web/tests/run.mjs                 # 26,633 parity checks against the Rust engine
+node web/tests/run.mjs                 # 26,633 checks: 26,612 against the Rust engine, 21 on the trainer
 python -m http.server 8766 --directory web                # the lab at http://localhost:8766
 ```
 
@@ -85,7 +85,7 @@ Regenerating everything: `scripts/run-benchmarks.ps1`, then `python scripts/make
 
 ## Design notes
 
-* **One engine, two languages.** The browser lab is a port of the Rust engine rather than WebAssembly (the development machine had no WebAssembly toolchain). `pe vectors` writes evaluator values, exact equities, trees, solver results, street-by-street ranges and river reviews; `web/tests/run.mjs` checks the port against them: 26,633 checks, range probabilities equal to the last bit and everything else to 1e-6 or better.
+* **One engine, two languages.** The browser lab is a port of the Rust engine rather than WebAssembly (the development machine had no WebAssembly toolchain). `pe vectors` writes evaluator values, exact equities, trees, solver results, street-by-street ranges and river reviews; `web/tests/run.mjs` checks the port against them: 26,612 checks, range probabilities equal to the last bit and everything else to 1e-6 or better (21 more test the browser-only trainer by self-play).
 * **Deterministic.** Every random choice flows from an explicit seed; DCFR's discount powers use correctly rounded operations so Rust and JavaScript agree bit for bit.
 * **Measured, not assumed.** Benchmarks report CPU seconds (the development laptop is shared) and deterministic quantities: iterations, nodes touched, exploitability.
 

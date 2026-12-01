@@ -69,7 +69,8 @@ function renderTable() {
   if (v.done) {
     const r = v.result;
     const how = r.showdown ? 'Showdown' : r.folder === v.seat ? 'You folded' : 'The opponent folded';
-    result = `<p class="tr-result">${how}: ${signed(r.net)} bb for you from this spot.</p><p class="small muted">The result of one hand is mostly luck; the score is the EV loss of your decisions.</p>`;
+    const what = r.net > 0.05 ? `you win ${fmt(r.net)} bb` : r.net < -0.05 ? `you lose ${fmt(-r.net)} bb` : r.showdown ? 'the opponent takes the pot, and you had put nothing into it' : 'you had put nothing in';
+    result = `<p class="tr-result">${how}: ${what} from this spot.</p><p class="small muted">The result of one hand is mostly luck; the score is the EV loss of your decisions.</p>`;
   }
   $('#tr-hand-no').textContent = `#${handNo}`;
   $('#tr-table').innerHTML = board + info + players + hist + result;
